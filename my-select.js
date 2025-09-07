@@ -1,7 +1,7 @@
 class MySelect extends HTMLElement {
+  #shadow;
   #selectButton;
   #selectPopup;
-  #selectPopupSearch;
   #optionsBox;
 
   constructor() {
@@ -10,36 +10,100 @@ class MySelect extends HTMLElement {
   }
 
   connectedCallback() {
+    this.#shadow = this.attachShadow({ mode: 'open' });
     this.#createTemplate();
     this.#renderOptions();
+
+    this.#selectButton.addEventListener('click', () => this.#openPopup());
+  }
+
+  disconnectedCallback() {}
+  adoptedCallback() {}
+
+  #openPopup() {
+    this.#selectPopup.classList.toggle('open');
   }
 
   #createTemplate() {
     const template = document.createElement('template');
     template.innerHTML = `
-      <button class="select-button"><!--Здесь будет выбранная опция--></button>
+      <style>
+        :host{
+          position: relative;
+          display: inline-block;
+        }
+
+        .select-button{
+          display: block;
+          width: 200px;
+          height: 30px;
+          border: 1px solid #ccc;
+          border-radius: 6px;
+          background: white;
+          cursor: pointer;
+          transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .select-button:hover{
+          border-color: #999;
+        }
+
+        .select-button:focus{
+          outline: none;
+          border-color: #007bff;
+          box-shadow: 0 0 0 2px rgba(0, 123, 255, 0.25);
+        }
+
+        .select-popup{
+          display: none;
+          position: absolute;
+          top: calc(100% + 4px);
+          left: 0;
+          width: 200px;
+          border: 1px solid #ccc;
+          border-radius: 6px;
+          background: var(--select-popup-background, white);
+          box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        .select-popup.open{
+          display: block;
+        }
+
+        .select-popup-options{
+          padding: 4px;
+        }
+
+        .option{
+          display: block;
+          padding: 4px 8px;
+          cursor: pointer;
+        }
+
+        .option:hover{
+          background: #f0f0f0;
+        }
+      </style>
+
+      <button class="select-button">Выбрать...</button>
       <div class="select-popup">
-        <input class="select-popup-search" placeholder="Search..." />
-        <div class="select-popup-options"><!--Здесь будет список опций--></div>
+        <div class="select-popup-options"></div>
       </div>
     `;
 
-    this.append(template.content.cloneNode(true));
+    this.#shadow.appendChild(template.content.cloneNode(true));
 
-    this.#selectButton = this.querySelector('.select-button');
-    this.#selectPopup = this.querySelector('.select-popup');
-    this.#selectPopupSearch = this.querySelector('.select-popup-search');
-    this.#optionsBox = this.querySelector('.select-popup-options');
+    this.#selectButton = this.#shadow.querySelector('.select-button');
+    this.#selectPopup = this.#shadow.querySelector('.select-popup');
+    this.#optionsBox = this.#shadow.querySelector('.select-popup-options');
   }
 
   #renderOptions() {
     const optionNodes = Array.from(this.querySelectorAll('option'));
-
     const options = optionNodes.map(node => ({
       value: node.getAttribute('value') ?? node.textContent.trim(),
       label: node.textContent.trim(),
     }));
-
     optionNodes.forEach(node => node.remove());
 
     const optionTemplate = document.createElement('template');
@@ -55,18 +119,12 @@ class MySelect extends HTMLElement {
       const node = optionTemplate.content.cloneNode(true);
       const labelEl = node.querySelector('label.option');
       const spanEl = node.querySelector('span.label');
-
       labelEl.dataset.value = String(opt.value);
       spanEl.textContent = opt.label;
-
       fragment.appendChild(node);
     }
 
-    if (this.#optionsBox) {
-      this.#optionsBox.innerHTML = '';
-      this.#optionsBox.appendChild(fragment);
-    }
-
+    this.#optionsBox.appendChild(fragment);
     return this.#optionsBox;
   }
 }
@@ -81,4 +139,4 @@ class MySelect extends HTMLElement {
   } else {
     console.warn('Custom element name is missing or invalid.');
   }
-})(); 
+})();
