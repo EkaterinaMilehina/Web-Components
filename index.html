@@ -137,7 +137,7 @@
           resultEl.textContent = '';
           spinnerEl.style.display = 'inline';
           isBusy = true;
-          thread.postMessage(3000);
+          thread.postMessage({ timeout: 5000 });
         });
       }
       

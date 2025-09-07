@@ -1,17 +1,17 @@
+self.addEventListener('message', (evt) => {
+  const data = evt && evt.data ? evt.data : {};
+  const payload = typeof data === 'number' ? { timeout: data } : data;
 
-self.onmessage = (evt) => {
-  const timeout = typeof evt.data === 'number' ? evt.data : 3000;
-  const result = slowFunction(timeout);
-  self.postMessage({ done: true, result });
-};
+  const child = new Worker('thread2.js');
+  child.addEventListener('message', (e) => {
+    const { result } = e.data || {};
+    self.postMessage({ done: true, result });
+    child.terminate();
+  });
+  child.addEventListener('error', (err) => {
+    self.postMessage({ done: true, error: (err && err.message) || 'child worker error' });
+    try { child.terminate(); } catch {}
+  });
 
-function slowFunction(timeout = 3000) {
-  const start = performance.now();
-  let x = 0;
-  let i = 0;
-  do {
-    i += 1;
-    x += (Math.random() - 0.5) * i;
-  } while (performance.now() - start < timeout);
-  return x;
-}
+  child.postMessage(payload);
+});
