@@ -47,8 +47,9 @@
         if (name === 'my-panel') {
           const panelMount = document.getElementById('panel-mount');
           const panel = document.createElement(name);
+          panel.setAttribute('header', 'Панель с селектом');
+          panel.setAttribute('subheader', 'Демо с кастомным селектом');
           panel.innerHTML = `
-            <h3 slot="header">Панель с селектом</h3>
             <div>
               <my-select>
                 <option value="apple">Apple</option>

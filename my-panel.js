@@ -1,5 +1,12 @@
 class MyPanel extends HTMLElement {
   #shadow;
+  #headerSlot;
+  #titleEl;
+  #subTitleEl;
+
+  static get observedAttributes() {
+    return ['header', 'subheader'];
+  }
 
   constructor() {
     super();
@@ -8,6 +15,46 @@ class MyPanel extends HTMLElement {
   connectedCallback() {
     this.#shadow = this.attachShadow({ mode: 'open' });
     this.#render();
+    this.#cacheRefs();
+    this.#attachSlotListener();
+    this.#applyHeaderFromAttributes();
+  }
+
+  attributeChangedCallback(name, oldValue, newValue) {
+    if (oldValue !== newValue) {
+      this.#applyHeaderFromAttributes();
+    }
+  }
+
+  #cacheRefs() {
+    this.#headerSlot = this.#shadow.querySelector('slot[name="header"]');
+    this.#titleEl = this.#headerSlot.querySelector('.panel-header-title');
+    this.#subTitleEl = this.#headerSlot.querySelector('.panel-subheader');
+  }
+
+  #attachSlotListener() {
+    if (this.#headerSlot) {
+      this.#headerSlot.addEventListener('slotchange', () => this.#applyHeaderFromAttributes());
+    }
+  }
+
+  #applyHeaderFromAttributes() {
+    if (!this.#headerSlot) return;
+    const hasCustomHeader = (this.#headerSlot.assignedNodes().length > 0);
+    if (hasCustomHeader) {
+      return;
+    }
+
+    const headerText = this.getAttribute('header') ?? 'Panel header';
+    const subHeaderText = this.getAttribute('subheader') ?? '';
+
+    if (this.#titleEl) {
+      this.#titleEl.textContent = headerText;
+    }
+    if (this.#subTitleEl) {
+      this.#subTitleEl.textContent = subHeaderText;
+      this.#subTitleEl.style.display = subHeaderText ? 'block' : 'none';
+    }
   }
 
   #render() {
@@ -29,7 +76,18 @@ class MyPanel extends HTMLElement {
           border-bottom: 1px solid #e2e8f0;
           padding: 12px 16px;
           color: #1e293b;
+        }
+
+        .panel-header-title {
+          margin: 0;
           font-weight: 600;
+          font-size: 18px;
+        }
+
+        .panel-subheader {
+          margin: 4px 0 0;
+          color: #64748b;
+          font-size: 14px;
         }
 
         .panel-content {
@@ -45,7 +103,10 @@ class MyPanel extends HTMLElement {
       </style>
 
       <div class="panel-header">
-        <slot name="header">Panel header</slot>
+        <slot name="header">
+          <h3 class="panel-header-title">Panel header</h3>
+          <div class="panel-subheader" style="display:none"></div>
+        </slot>
       </div>
       <div class="panel-content">
         <slot><!-- default content --></slot>
