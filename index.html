@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Web Components — My Select</title>
+    <title>Web Components — My Select & My Panel</title>
     <style>
       body {
         margin: 0;
@@ -12,7 +12,7 @@
         background: #f8fafc;
       }
       .container {
-        max-width: 720px;
+        max-width: 980px;
         margin: 40px auto;
         padding: 0 16px;
       }
@@ -34,33 +34,41 @@
   </head>
   <body>
     <div class="container">
-      <h1>кастомный компонент</h1>
+      <h1>Веб-компонент</h1>
       <div class="card">
-        <p>
-          Веб-компонент
-        </p>
-        <div id="mount"></div>
+        <div id="panel-mount"></div>
       </div>
     </div>
 
     <script>
       const onLoad = (evt)=>{
-        const name = evt.currentTarget.dataset.name; // 'my-select'
-        const mount = document.getElementById('mount');
-        const el = document.createElement(name);
-        el.innerHTML = `
-          <option value="opt1">Option 1</option>
-          <option value="opt2">Option 2</option>
-          <option value="opt3">Option 3</option>
-        `;
-        mount.appendChild(el);
+        const name = evt.currentTarget.dataset.name;
+
+        if (name === 'my-panel') {
+          const panelMount = document.getElementById('panel-mount');
+          const panel = document.createElement(name);
+          panel.innerHTML = `
+            <h3 slot="header">Панель с селектом</h3>
+            <div>
+              <my-select>
+                <option value="apple">Apple</option>
+                <option value="banana">Banana</option>
+                <option value="orange">Orange</option>
+              </my-select>
+            </div>
+            <div slot="footer">
+              <small>Footer content</small>
+            </div>
+          `;
+          panelMount.appendChild(panel);
+        }
       }
       
       const onError = (err)=>{
         console.error('Failed to load component script', err);
       }
       
-      const components = ['my-select'];
+      const components = ['my-panel', 'my-select'];
       
       components.forEach(component=>{
         const script = document.createElement('script');
@@ -72,4 +80,4 @@
       });
       </script>
   </body>
-</html> 
+</html>
