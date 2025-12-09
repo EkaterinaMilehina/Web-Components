@@ -346,10 +346,8 @@ class MySelect extends HTMLElement {
   }
 }
 
-(() => {
-  const current = document.currentScript;
-  const name = current && current.dataset ? current.dataset.name : null;
-  if (name && !customElements.get(name)) {
-    customElements.define(name, MySelect);
-  }
-})();
+const current = document.currentScript;
+const name = current && current.dataset ? current.dataset.name : null;
+if (name && !customElements.get(name)) {
+  customElements.define(name, MySelect);
+}
