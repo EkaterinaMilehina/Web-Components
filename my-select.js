@@ -1,4 +1,5 @@
 class MySelect extends HTMLElement {
+  #shadow;
   #selectButton;
   #selectPopup;
   #selectPopupSearch;
@@ -6,7 +7,7 @@ class MySelect extends HTMLElement {
 
   constructor() {
     super();
-    console.log('Hello World');
+    this.#shadow = this.attachShadow({ mode: 'open' });
   }
 
   connectedCallback() {
@@ -24,12 +25,13 @@ class MySelect extends HTMLElement {
       </div>
     `;
 
-    this.append(template.content.cloneNode(true));
+    this.#shadow.appendChild(template.content.cloneNode(true));
 
-    this.#selectButton = this.querySelector('.select-button');
-    this.#selectPopup = this.querySelector('.select-popup');
-    this.#selectPopupSearch = this.querySelector('.select-popup-search');
-    this.#optionsBox = this.querySelector('.select-popup-options');
+    // Ищем элементы ТОЛЬКО внутри Shadow DOM.
+    this.#selectButton = this.#shadow.querySelector('.select-button');
+    this.#selectPopup = this.#shadow.querySelector('.select-popup');
+    this.#selectPopupSearch = this.#shadow.querySelector('.select-popup-search');
+    this.#optionsBox = this.#shadow.querySelector('.select-popup-options');
   }
 
   #renderOptions() {
