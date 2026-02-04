@@ -115,21 +115,6 @@
             return;
           }
 
-          if (!thread) {
-            thread = new Worker('./thread.js');
-            thread.onmessage = (evt) => {
-              const { result } = evt.data || {};
-              spinnerEl.style.display = 'none';
-              resultEl.textContent = `Результат: ${typeof result === 'number' ? result.toFixed(3) : result}`;
-              isBusy = false;
-            };
-            thread.onerror = (err) => {
-              spinnerEl.style.display = 'none';
-              resultEl.textContent = 'Ошибка в воркере: ' + (err && err.message ? err.message : 'unknown');
-              isBusy = false;
-            };
-          }
-
           if (isBusy) {
             return; 
           }
@@ -137,16 +122,125 @@
           resultEl.textContent = '';
           spinnerEl.style.display = 'inline';
           isBusy = true;
+
+          thread = new Worker('./thread.js');
+
+          thread.onmessage = (evt) => {
+            const { result } = evt.data || {};
+            spinnerEl.style.display = 'none';
+            resultEl.textContent = `Результат: ${typeof result === 'number' ? result.toFixed(3) : result}`;
+            isBusy = false;
+            try {
+              thread.terminate();
+            } catch {}
+            thread = null;
+          };
+
+          thread.onerror = (err) => {
+            spinnerEl.style.display = 'none';
+            resultEl.textContent = 'Ошибка в воркере: ' + (err && err.message ? err.message : 'unknown');
+            isBusy = false;
+            try {
+              thread.terminate();
+            } catch {}
+            thread = null;
+          };
+
           thread.postMessage({ timeout: 5000 });
         });
       }
       
-      window.addEventListener('beforeunload', () => {
+     window.addEventListener('beforeunload', () => {
         if (thread) {
           try { thread.terminate(); } catch {}
+          thread = null;
         }
       });
     </script>
+
+  <!-- Web Workers API — Задание 2: переиспользуемый воркер -->
+  <div class="container" style="margin-top:24px">
+    <div class="card">
+      <h2 style="margin:0 0 12px">2.2 Web Workers API — переиспользуемый воркер</h2>
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">
+        <button id="start-reuse" style="height:32px">Start (reuse)</button>
+        <svg xmlns="http://www.w3.org/2000/svg" width="32" height="28" fill="none" class="spinner" id="spinner-reuse" style="display:none">
+          <path stroke="currentColor" stroke-width="4" d="M3.464 30a4 4 0 0 1 0-4L16 4.287a4 4 0 0 1 3.464-2h25.072a4 4 0 0 1 3.464 2L60.536 26a4 4 0 0 1 0 4L48 51.713a4 4 0 0 1-3.464 2H19.464a4 4 0 0 1-3.464-2L3.464 30Z"/>
+        </svg>
+      </div>
+      <div id="result-reuse" style="min-height:20px;color:#1e293b"></div>
+    </div>
+  </div>
+
+  <script>
+    // Задание 2.
+    // Здесь мы демонстрируем противоположный подход:
+    // один и тот же веб‑воркер создаётся только один раз и
+    // затем переиспользуется при каждом нажатии на кнопку.
+
+    const startReuseBtn = document.getElementById('start-reuse');
+    const spinnerReuseEl = document.getElementById('spinner-reuse');
+    const resultReuseEl = document.getElementById('result-reuse');
+
+    let reusableThread = null;
+    let isBusyReuse = false;
+
+    if (startReuseBtn) {
+      startReuseBtn.addEventListener('click', () => {
+        if (!window.Worker) {
+          resultReuseEl.textContent = 'Web Workers не поддерживаются в этом браузере';
+          return;
+        }
+
+        if (isBusyReuse) {
+          return;
+        }
+
+        resultReuseEl.textContent = '';
+        spinnerReuseEl.style.display = 'inline';
+        isBusyReuse = true;
+
+        // воркер создаётся только один раз при первом клике.
+        if (!reusableThread) {
+          reusableThread = new Worker('./thread.js');
+
+          reusableThread.onmessage = (evt) => {
+            const { result, error } = evt.data || {};
+
+            spinnerReuseEl.style.display = 'none';
+
+            if (typeof error !== 'undefined') {
+              resultReuseEl.textContent = 'Ошибка в переиспользуемом воркере: ' + error;
+            } else {
+              resultReuseEl.textContent =
+                'Результат (reuse): ' +
+                (typeof result === 'number' ? result.toFixed(3) : result);
+            }
+
+            isBusyReuse = false;
+          };
+
+          reusableThread.onerror = (err) => {
+            spinnerReuseEl.style.display = 'none';
+            resultReuseEl.textContent =
+              'Ошибка в переиспользуемом воркере (onerror): ' +
+              (err && err.message ? err.message : 'unknown');
+            isBusyReuse = false;
+          };
+        }
+
+        reusableThread.postMessage({ timeout: 5000 });
+      });
+    }
+
+    window.addEventListener('beforeunload', () => {
+      if (reusableThread) {
+        try { reusableThread.terminate(); } catch {}
+        reusableThread = null;
+      }
+    });
+  </script>
+
 </html>
 
   <!-- Service Worker demo -->
